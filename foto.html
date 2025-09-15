@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Cámara y Voz - Captura Foto</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #a5f08f;
+      color: #000000;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      margin-bottom: 10px;
+    }
+    video, canvas {
+      margin: 10px auto;
+      display: block;
+      border: 3px solid #f18181 ;
+      border-radius: 10px;
+      max-width: 90%;
+    }
+    button {
+      background: #f392a7;
+      color: rgb(0, 0, 0);
+      border: none;
+      padding: 10px 20px;
+      margin-top: 15px;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #f33c3c;
+    }
+    #status {
+      margin-top: 10px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <h1>TÚ PROPIA CAMARA</h1>
+  <p>Di "foto" para tomar la foto.</p>
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas" width="640" height="480"></canvas>
+
+  <button id="downloadBtn">Descargar</button>
+
+  <p id="status">Estado: esperando la palabra...</p>
+
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const Btn = document.getElementById("downloadBtn");
+    const status = document.getElementById("status");
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+      } catch (err) {
+        console.error("Error al acceder a la cámara:", err);
+        status.textContent = "Error: No se pudo acceder a la cámara.";
+      }
+    }
+    function takePhoto() {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      status.textContent = "Foto capturada";
+    }
+    Btn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "foto.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        status.textContent = "Tu navegador no soporta la Web Speech API.";
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "es-ES";
+      recognition.continuous = true;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        status.textContent = "Reconocimiento de voz activado. Di 'foto'.";
+      };
+
+      recognition.onresult = (event) => {
+        const last = event.results.length - 1;
+        const text = event.results[last][0].transcript.trim().toLowerCase();
+        console.log("Reconocido:", text);
+        if (text.includes("foto")) {
+          takePhoto();
+        }
+      };
+
+      recognition.onerror = (event) => {
+        status.textContent = "Error en el reconocimiento de voz: " + event.error;
+      };
+
+      recognition.start();
+    }
+    initCamera();
+    initSpeechRecognition();
+  </script>
+</body>
+</html>
